@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent SMS i e-mail</title>
+<style>
+/* VOICE everyday, practical: a checklist to follow on the phone
+   IDEA the Shortcuts editor itself: each step is an action block you tap together
+   PICTURE the flow strip at top (wiadomość → agent → powiadomienie/kalendarz), then the action blocks
+   COLOUR deep indigo band, white blocks, action colours like Shortcuts (blue, orange, green, red)
+   TYPE system SF / -apple-system, matches what the user sees in Skróty
+   LAYOUT one column at every width, max 720px; sticky progress bar */
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#111,#f2f2f7);--mut:light-dark(#5f5f66,#a1a1aa);--line:light-dark(#e3e3e8,#2c2c2e);--band:#1d1b4b;--blue:#0a84ff;--or:#ff9f0a;--gr:#30b158;--red:#ff453a;--pu:#8e5cf7;--code:light-dark(#f4f4f7,#111114)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;overflow-x:clip}
+.band{background:var(--band);color:#fff;padding:28px max(16px,5vw) 22px}
+.wrap{max-width:720px;margin:0 auto}
+h1{font-size:clamp(30px,7vw,42px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+.band p{margin:0;color:#cfcdf5;max-width:56ch}
+.flow{display:grid;grid-template-columns:1fr auto 1.1fr auto 1fr;align-items:center;gap:8px;margin-top:22px}
+.node{background:#2b2870;border-radius:14px;padding:10px;text-align:center;font-size:14px;line-height:1.25}
+.node b{display:block;font-size:15px}
+.node.ai{background:#fff;color:var(--band)}
+.arr{color:#9b98e0;font-size:20px}
+.outs{display:grid;gap:6px}
+.outs .node{padding:6px 8px;font-size:13px}
+.prog{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px max(16px,5vw)}
+.prog .wrap{display:flex;gap:12px;align-items:center}
+.bar{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--gr);transition:width .3s}
+.prog span{font-size:14px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+main{padding:8px max(16px,5vw) 48px}
+section{margin-top:28px}
+h2{font-size:24px;line-height:1.15;letter-spacing:-.01em;margin:0 0 4px}
+.lead{color:var(--mut);margin:0 0 12px}
+.act{background:var(--card);border-radius:14px;padding:12px 14px;margin:8px 0;display:grid;grid-template-columns:28px minmax(0,1fr) 30px;gap:10px;align-items:start}
+.ic{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700}
+.act h3{font-size:16px;margin:2px 0 2px;line-height:1.3}
+.act h3 small{font-weight:400;color:var(--mut);font-size:13px}
+.act p{margin:4px 0;font-size:15px}
+.act ul{margin:4px 0;padding-left:18px;font-size:15px}
+.chk{appearance:none;-webkit-appearance:none;width:26px;height:26px;margin:1px 0 0;border:2px solid var(--line);border-radius:50%;cursor:pointer;display:grid;place-items:center}
+.chk:checked{background:var(--gr);border-color:var(--gr)}
+.chk:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.chk:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.act.done h3{color:var(--mut)}
+.v{background:var(--code);border-radius:6px;padding:1px 6px;font:14px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.cp{display:flex;align-items:center;gap:8px;background:var(--code);border-radius:10px;padding:6px 6px 6px 10px;margin:6px 0}
+.cp code{flex:1;font:14px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+button{font:600 14px -apple-system,system-ui,sans-serif;color:#fff;background:var(--blue);border:0;border-radius:9px;padding:0 12px;min-height:36px;cursor:pointer;flex:none}
+button.ok{background:var(--gr)}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--blue);font-size:15px;padding:4px 0}
+pre{background:var(--code);border-radius:10px;padding:10px;margin:6px 0;font:13px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}
+td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500}
+.note{background:color-mix(in srgb,var(--or) 14%,var(--card));border-radius:12px;padding:10px 14px;font-size:15px;margin:10px 0}
+.tip{color:var(--mut);font-size:14px}
+@media(max-width:520px){.flow{grid-template-columns:1fr;justify-items:stretch}.arr{transform:rotate(90deg);justify-self:center;line-height:1}.outs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style></head><body>
+<header class="band"><div class="wrap">
+<h1>Agent SMS i e‑mail na iPhonie</h1>
+<p>Instrukcja do wyklikania w aplikacji Skróty. Odhaczaj kroki, a tekst do wklejenia kopiuj przyciskiem „Kopiuj”.</p>
+<div class="flow" aria-label="Jak działa agent">
+ <div class="node"><b>SMS · iMessage</b>e-mail z Mail</div>
+ <div class="arr">→</div>
+ <div class="node ai"><b>Agent – analiza</b>Claude + Twoje zasady</div>
+ <div class="arr">→</div>
+ <div class="outs"><div class="node">powiadomienie</div><div class="node">kalendarz</div><div class="node">przypomnienie</div><div class="node">dziennik</div></div>
+</div></div></header>
+<div class="prog"><div class="wrap"><div class="bar"><i id="pbar"></i></div><span id="ptxt">0 z 0</span></div></div>
+<main><div class="wrap">
+
+<section id="s0"><h2>0. Przygotowanie</h2><p class="lead">Ok. 10 minut, raz na zawsze.</p>
+<div class="act"><div class="ic" style="background:var(--band)">1</div><div><h3>Klucz API Claude</h3>
+<p>Otwórz <a href="https://console.anthropic.com">console.anthropic.com</a> → <b>API Keys</b> → <b>Create Key</b>. Skopiuj klucz <span class="v">sk-ant-…</span> do schowka albo do notatki (usuniesz ją po wklejeniu w skrót).</p>
+<p>W <b>Billing</b> doładuj konto i ustaw <b>miesięczny limit</b>, np. 20 $.</p></div><input type="checkbox" class="chk" id="c-key" aria-label="zrobione"></div>
+<div class="act"><div class="ic" style="background:var(--blue)">2</div><div><h3>Konta poczty w aplikacji Mail</h3>
+<p><b>Ustawienia → Aplikacje → Mail → Konta → Dodaj konto</b>: Google (Gmail), iCloud, a inne skrzynki przez „Inne → Dodaj konto Mail” (IMAP).</p>
+<p>W <b>Pobierz nowe dane</b> włącz Push, a dla Gmaila ustaw pobieranie co 15 min.</p></div><input type="checkbox" class="chk" id="c-mail" aria-label="zrobione"></div>
+<div class="act"><div class="ic" style="background:var(--red)">3</div><div><h3>Powiadomienia ze Skrótów</h3>
+<p><b>Ustawienia → Powiadomienia → Skróty</b>: włączone. Jeśli używasz trybów skupienia, dodaj Skróty do dozwolonych aplikacji.</p></div><input type="checkbox" class="chk" id="c-notif" aria-label="zrobione"></div>
+</section>
+
+<section id="s1"><h2>1. Skrót „Naucz agenta”</h2><p class="lead">Zrób go jako pierwszy, bo tworzy plik z zasadami. Skróty → „+” → nazwa <b>Naucz agenta</b>.</p>
+<div class="act"><div class="ic" style="background:var(--or)">?</div><div><h3>Zapytaj o dane wejściowe <small>Ask for Input</small></h3>
+<p>Typ: Tekst. Pytanie:</p><div class="cp"><code>Na co mam zwracać uwagę?</code><button data-c>Kopiuj</button></div></div><input type="checkbox" class="chk" id="c-n1" aria-label="zrobione"></div>
+<div class="act"><div class="ic" style="background:var(--or)">T</div><div><h3>Tekst <small>Text</small></h3>
+<p>Wpisz <span class="v">- </span>, wstaw zmienną <b>Podane dane wejściowe</b>, potem <span class="v"> (dodano </span>, zmienną <b>Bieżąca data</b> i <span class="v">)</span>.</p></div><input type="checkbox" class="chk" id="c-n2" aria-label="zrobione"></div>
+<div class="act"><div class="ic" style="background:var(--blue)">+</div><div><h3>Dołącz do pliku tekstowego <small>Append to Text File</small></h3>
+<p>Folder <b>Skróty</b>, ścieżka:</p><div class="cp"><code>Agent/zasady.txt</code><button data-c>Kopiuj</button></div><p>Włącz „Utwórz nowy wiersz”.</p></div><input type="checkbox" class="chk" id="c-n3" aria-label="zrobione"></div>
+<div class="act"><div class="ic" style="background:var(--red)">!</div><div><h3>Pokaż powiadomienie <small>Show Notification</small></h3>
+<p><span class="v">Zapamiętane: </span> + <b>Podane dane wejściowe</b></p></div><input type="checkbox" class="chk" id="c-n4" aria-label="zrobione"></div>
+<div class="act"><div class="ic" style="background:var(--gr)">▶</div><div><h3>Uruchom go i wpisz pierwsze zasady</h3>
+<p>Możesz uruchomić go kilka razy, po jednej zasadzie, albo wkleić od razu cały zestaw przykładów i poprawić go potem:</p>
+<details><summary>Przykładowe zasady</summary><pre id="t-rules"># Moje zasady dla agenta. Każda linia to jedna zasada.
+# Skrót „Naucz agenta” dopisuje nowe linie na końcu tego pliku.
+- Wszystko od szefa i z domeny mojej firmy: co najmniej 2.
+- Wiadomości od żony/męża, dzieci i rodziców: 3.
+- Przychodnia, apteka, lekarz: 3 i zawsze wpis do kalendarza, jeśli jest termin wizyty.
+- Faktury za prąd, gaz, internet: 2 i przypomnienie na 2 dni przed terminem płatności.
+- Allegro, Zalando, InPost: powiadomienie (2) tylko wtedy, gdy paczka czeka do odbioru; wszystko inne 0.
+- Newslettery i reklamy banków: 0.</pre><button data-t="t-rules">Kopiuj zasady</button></details></div><input type="checkbox" class="chk" id="c-n5" aria-label="zrobione"></div>
+</section>
+
+<section id="s2"><h2>2. Skrót „Agent – analiza”</h2><p class="lead">Najdłuższy krok, ok. 20 minut. Skróty → „+” → nazwa <b>Agent – analiza</b>. W szczegółach (ⓘ) ustaw: odbiera <b>Tekst</b>.</p>
+<div class="act"><div class="ic" style="background:var(--blue)">F</div><div><h3>Pobierz plik z folderu <small>Get File from Folder</small></h3>
+<p>Folder <b>Skróty</b>, ścieżka <span class="v">Agent/zasady.txt</span>. Wyłącz „Błąd, jeśli nie znaleziono”. Potem dodaj <b>Ustaw zmienną</b> o nazwie <span class="v">Zasady</span>.</p></div><input type="checkbox" class="chk" id="c-a1" aria-label="zrobione"></div>
+<div class="act"><div class="ic" style="background:var(--or)">T</div><div><h3>Tekst: prompt agenta</h3>
+<p>Wklej poniższy tekst. Na samym końcu, pod „MOJE ZASADY:”, wstaw zmienną <b>Zasady</b>. Potem <b>Ustaw zmienną</b> <span class="v">System</span>.</p>
+<button data-t="t-prompt">Kopiuj prompt</button>
+<details><summary>Pokaż prompt</summary><pre id="t-prompt">Jesteś moim osobistym asystentem, który czyta każdą przychodzącą wiadomość (SMS lub e-mail) i decyduje, czy mam się nią teraz zająć.
+
+Twoje zadania:
+1. Oceń ważność wiadomości dla mnie w skali 0–3:
+   0 = śmieci, reklama, newsletter, automatyczne powiadomienie bez znaczenia → ignoruj
+   1 = mało ważne, wystarczy wpis do dziennika, bez powiadomienia
+   2 = ważne, powinienem to zobaczyć dziś → powiadomienie
+   3 = pilne, wymaga reakcji natychmiast lub w ciągu kilku godzin → powiadomienie z dźwiękiem
+2. Jeśli wiadomość zawiera konkretne spotkanie, wizytę, termin lub wydarzenie z datą (i godziną), przygotuj wpis do kalendarza.
+3. Jeśli wiadomość wymaga ode mnie działania (zapłacić, odpowiedzieć, odebrać paczkę, wysłać dokument), przygotuj przypomnienie.
+
+Zasady ogólne (domyślne, MOJE ZASADY poniżej mają pierwszeństwo):
+- Wiadomości od ludzi piszących do mnie osobiście są zwykle ważniejsze niż wiadomości automatyczne.
+- Faktury i płatności z terminem, sprawy urzędowe, bank (oprócz reklam), zdrowie, rodzina, praca: zwykle 2 lub 3.
+- Kody weryfikacyjne i jednorazowe hasła: 1 (nie powtarzaj kodu w powiadomieniu).
+- Promocje, rabaty, newslettery, „Twoje zamówienie zostało wysłane” bez potrzeby działania: 0 lub 1.
+- Gdy nie masz pewności, wybierz wyższą ocenę z dwóch, między którymi się wahasz.
+- Daty względne („jutro”, „w piątek”) przelicz na konkretną datę według podanej aktualnej daty.
+- Nie dodawaj wydarzenia do kalendarza, jeśli nie znasz dnia. Gdy brak godziny, nie twórz wydarzenia, tylko przypomnienie.
+- Moje zasady mogą mieć datę ważności (np. „do 20.12 czekam na paczkę z DHL”); po tej dacie je pomiń.
+
+Odpowiedz WYŁĄCZNIE jednym obiektem JSON, bez bloku ```, bez żadnego tekstu przed ani po. Wszystkie wartości to tekst (w cudzysłowie):
+{
+  &quot;waznosc&quot;: &quot;0&quot; | &quot;1&quot; | &quot;2&quot; | &quot;3&quot;,
+  &quot;kategoria&quot;: &quot;np. praca, rodzina, finanse, zakupy, zdrowie, urząd, reklama, inne&quot;,
+  &quot;tytul&quot;: &quot;krótki tytuł powiadomienia, max 50 znaków, zacznij od nadawcy&quot;,
+  &quot;tresc&quot;: &quot;1–2 zdania: o co chodzi i co mam zrobić&quot;,
+  &quot;wydarzenie_dodaj&quot;: &quot;tak&quot; | &quot;nie&quot;,
+  &quot;wydarzenie_tytul&quot;: &quot;&quot;,
+  &quot;wydarzenie_start&quot;: &quot;RRRR-MM-DD GG:MM albo pusty tekst&quot;,
+  &quot;wydarzenie_minuty&quot;: &quot;czas trwania w minutach, domyślnie 60&quot;,
+  &quot;wydarzenie_miejsce&quot;: &quot;&quot;,
+  &quot;przypomnienie_dodaj&quot;: &quot;tak&quot; | &quot;nie&quot;,
+  &quot;przypomnienie_tytul&quot;: &quot;&quot;,
+  &quot;przypomnienie_termin&quot;: &quot;RRRR-MM-DD GG:MM albo pusty tekst&quot;,
+  &quot;uzasadnienie&quot;: &quot;jedno krótkie zdanie, dlaczego taka ocena (którą zasadę zastosowałeś)&quot;
+}
+
+MOJE ZASADY:
+</pre></details></div><input type="checkbox" class="chk" id="c-a2" aria-label="zrobione"></div>
+<div class="act"><div class="ic" style="background:var(--pu)">D</div><div><h3>Formatuj datę <small>Format Date</small></h3>
+<p><b>Bieżąca data</b>, format niestandardowy:</p><div class="cp"><code>yyyy-MM-dd HH:mm, EEEE</code><button data-c>Kopiuj</button></div><p><b>Ustaw zmienną</b> <span class="v">Teraz</span>.</p></div><input type="checkbox" class="chk" id="c-a3" aria-label="zrobione"></div>
+<div class="act"><div class="ic" style="background:var(--or)">T</div><div><h3>Tekst: wiadomość</h3>
+<p><span class="v">Aktualna data i godzina: </span> + zmienna <b>Teraz</b>, pusta linia, potem <b>Wejście skrótu</b>. <b>Ustaw zmienną</b> <span class="v">Wiadomosc</span>.</p></div><input type="checkbox" class="chk" id="c-a4" aria-label="zrobione"></div>
+<div class="act"><div class="ic" style="background:var(--gr)">↗</div><div><h3>Pobierz zawartość URL <small>Get Contents of URL</small></h3>
+<div class="cp"><code>https://api.anthropic.com/v1/messages</code><button data-c>Kopiuj</button></div>
+<p>Metoda <b>POST</b>. <b>Nagłówki</b>:</p>
+<table><tr><th>klucz</th><th>wartość</th></tr>
+<tr><td><span class="v">x-api-key</span></td><td>Twój klucz <span class="v">sk-ant-…</span></td></tr>
+<tr><td><span class="v">anthropic-version</span></td><td><div class="cp"><code>2026-10-21</code><button data-c>Kopiuj</button></div></td></tr>
+<tr><td><span class="v">anthropic-beta</span></td><td><div class="cp"><code>server-side-fallback-2026-07-01</code><button data-c>Kopiuj</button></div></td></tr>
+<tr><td><span class="v">content-type</span></td><td><div class="cp"><code>application/json</code><button data-c>Kopiuj</button></div></td></tr></table>
+<p><b>Treść żądania: JSON</b>:</p>
+<table><tr><th>klucz</th><th>typ</th><th>wartość</th></tr>
+<tr><td><span class="v">model</span></td><td>Tekst</td><td><div class="cp"><code>claude-opus-5-5</code><button data-c>Kopiuj</button></div></td></tr>
+<tr><td><span class="v">max_tokens</span></td><td>Liczba</td><td>2000</td></tr>
+<tr><td><span class="v">fallbacks</span></td><td>Tekst</td><td>default</td></tr>
+<tr><td><span class="v">system</span></td><td>Tekst</td><td>zmienna <b>System</b></td></tr>
+<tr><td><span class="v">output_config</span></td><td>Słownik</td><td>w środku: <span class="v">effort</span> (Tekst) = low</td></tr>
+<tr><td><span class="v">messages</span></td><td>Tablica</td><td>1 element typu Słownik: <span class="v">role</span> = user, <span class="v">content</span> = zmienna <b>Wiadomosc</b></td></tr></table>
+<p class="tip">Klucze w nagłówkach i w JSON kopiuj z tej strony: literówka w nazwie to najczęstsza przyczyna błędów.</p></div><input type="checkbox" class="chk" id="c-a5" aria-label="zrobione"></div>
+<div class="act"><div class="ic" style="background:var(--pu)">{}</div><div><h3>Odczytanie odpowiedzi</h3><ul>
+<li><b>Pobierz wartość ze słownika</b>: klucz <span class="v">content</span></li>
+<li><b>Pobierz element z listy</b>: <b>Ostatni element</b></li>
+<li><b>Pobierz wartość ze słownika</b>: klucz <span class="v">text</span></li>
+<li><b>Jeżeli</b> wynik <b>nie ma wartości</b>: <b>Pokaż powiadomienie</b> „Agent nie zadziałał” z treścią <b>Zawartość URL</b>, potem <b>Zatrzymaj ten skrót</b></li>
+<li><b>Zastąp tekst</b> (włącz „Wyrażenie regularne”): znajdź <span class="v">```(json)?</span>, zastąp pustym</li>
+<li><b>Pobierz słownik z wejścia</b>, potem <b>Ustaw zmienną</b> <span class="v">Wynik</span></li></ul>
+<div class="cp"><code>```(json)?</code><button data-c>Kopiuj</button></div></div><input type="checkbox" class="chk" id="c-a6" aria-label="zrobione"></div>
+<div class="act"><div class="ic" style="background:var(--blue)">+</div><div><h3>Dziennik</h3>
+<p><b>Dołącz do pliku tekstowego</b> <span class="v">Agent/dziennik.txt</span> (nowy wiersz): Teraz | waznosc | tytul | tresc | uzasadnienie. Pola pobierasz z <b>Wynik</b> akcją <b>Pobierz wartość ze słownika</b>.</p></div><input type="checkbox" class="chk" id="c-a7" aria-label="zrobione"></div>
+<div class="act"><div class="ic" style="background:var(--red)">!</div><div><h3>Powiadomienie</h3>
+<p><b>Jeżeli</b> <span class="v">waznosc</span> jest <b>3</b>: <b>Pokaż powiadomienie</b> z tytułem <span class="v">tytul</span> i treścią <span class="v">tresc</span>, z włączonym dźwiękiem.<br><b>W przeciwnym razie, Jeżeli</b> jest <b>2</b>: to samo bez dźwięku.</p></div><input type="checkbox" class="chk" id="c-a8" aria-label="zrobione"></div>
+<div class="act"><div class="ic" style="background:var(--red)">31</div><div><h3>Kalendarz</h3>
+<p><b>Jeżeli</b> <span class="v">wydarzenie_dodaj</span> jest <b>tak</b>:</p><ul>
+<li><b>Pobierz daty z wejścia</b>: <span class="v">wydarzenie_start</span>, potem zmienna <span class="v">Start</span></li>
+<li><b>Dostosuj datę</b>: dodaj <span class="v">wydarzenie_minuty</span> minut do Start, potem zmienna <span class="v">Koniec</span></li>
+<li><b>Dodaj nowe wydarzenie</b>: tytuł <span class="v">wydarzenie_tytul</span>, miejsce <span class="v">wydarzenie_miejsce</span>, początek Start, koniec Koniec, notatki <span class="v">tresc</span></li></ul></div><input type="checkbox" class="chk" id="c-a9" aria-label="zrobione"></div>
+<div class="act"><div class="ic" style="background:var(--or)">✓</div><div><h3>Przypomnienie</h3>
+<p><b>Jeżeli</b> <span class="v">przypomnienie_dodaj</span> jest <b>tak</b>: gdy <span class="v">przypomnienie_termin</span> ma wartość, użyj <b>Pobierz daty z wejścia</b> i <b>Dodaj nowe przypomnienie</b> z alertem. W przeciwnym razie dodaj przypomnienie bez alertu, z tytułem <span class="v">przypomnienie_tytul</span>.</p></div><input type="checkbox" class="chk" id="c-a10" aria-label="zrobione"></div>
+<div class="act"><div class="ic" style="background:var(--gr)">▶</div><div><h3>Test ręczny</h3>
+<p>Uruchom skrót przyciskiem ▶ i wklej jedną z wiadomości testowych. Na pytania o <b>api.anthropic.com</b>, Kalendarz i Przypomnienia odpowiedz <b>„Zawsze pozwalaj”</b>. Bez tego automatyzacje będą stawać.</p>
+<details><summary>Wiadomości testowe</summary><div id="tests"></div></details></div><input type="checkbox" class="chk" id="c-a11" aria-label="zrobione"></div>
+</section>
+
+<section id="s3"><h2>3. Automatyzacja: SMS i iMessage</h2><p class="lead">Skróty → Automatyzacja → „+” → <b>Wiadomość</b>. Nadawca: dowolny. Zaznacz <b>Uruchom natychmiast</b> i wyłącz „Powiadom po uruchomieniu”.</p>
+<div class="act"><div class="ic" style="background:var(--pu)">.*</div><div><h3>Filtr kodów <small>opcjonalnie</small></h3>
+<p><b>Dopasuj tekst</b> w <b>Wejście skrótu → Treść</b>:</p><div class="cp"><code>(?i)(kod|code|hasło|haslo|BLIK|PIN).{0,40}\d{4,8}</code><button data-c>Kopiuj</button></div>
+<p><b>Jeżeli</b> Dopasowania <b>mają dowolną wartość</b>: <b>Zatrzymaj ten skrót</b>. Kody BLIK i kody do banku nie opuszczą telefonu.</p></div><input type="checkbox" class="chk" id="c-m1" aria-label="zrobione"></div>
+<div class="act"><div class="ic" style="background:var(--or)">T</div><div><h3>Tekst</h3>
+<p><span class="v">Źródło: SMS | Od: </span> + <b>Wejście skrótu → Nadawca</b> + <span class="v"> | Treść: </span> + <b>Wejście skrótu → Treść</b></p></div><input type="checkbox" class="chk" id="c-m2" aria-label="zrobione"></div>
+<div class="act"><div class="ic" style="background:var(--band)">↪</div><div><h3>Uruchom skrót <small>Run Shortcut</small></h3><p><b>Agent – analiza</b>, wejście: <b>Tekst</b>.</p></div><input type="checkbox" class="chk" id="c-m3" aria-label="zrobione"></div>
+<p class="tip">Jeśli Twoja wersja iOS nie pozwala wybrać „dowolnego nadawcy”, napisz do mnie: obejdziemy to.</p>
+</section>
+
+<section id="s4"><h2>4. Automatyzacja: e-mail</h2><p class="lead">Automatyzacja → „+” → <b>E-mail</b>. Nadawca i konto: dowolne. Zaznacz <b>Uruchom natychmiast</b>.</p>
+<div class="act"><div class="ic" style="background:var(--or)">T</div><div><h3>Tekst</h3>
+<p><span class="v">Źródło: E-mail | Od: </span> Nadawca <span class="v"> | Temat: </span> Temat <span class="v"> | Treść: </span> Treść (wszystkie z <b>Wejścia skrótu</b>)</p></div><input type="checkbox" class="chk" id="c-e1" aria-label="zrobione"></div>
+<div class="act"><div class="ic" style="background:var(--band)">↪</div><div><h3>Uruchom skrót</h3><p><b>Agent – analiza</b>, wejście: <b>Tekst</b>. Jedna automatyzacja obsługuje Gmail, iCloud i IMAP.</p></div><input type="checkbox" class="chk" id="c-e2" aria-label="zrobione"></div>
+</section>
+
+<section id="s5"><h2>Jak uczyć agenta</h2>
+<p>Powiedz <b>„Hej Siri, naucz agenta”</b> i podyktuj zasadę, np. „Wiadomości od Kasi zawsze pilne”, „Do 20 grudnia czekam na paczkę z DHL” albo „Maile z LinkedIn ignoruj”. Agent stosuje ją od następnej wiadomości.</p>
+<p>Co kilka dni zajrzyj do dziennika: zrób skrót <b>Pobierz plik z folderu</b> <span class="v">Agent/dziennik.txt</span>, a potem <b>Szybki przegląd</b>. Przy każdej wiadomości jest uzasadnienie oceny. Jeśli coś ważnego dostało 0 lub 1, dopisz zasadę.</p>
+<div class="note"><b>Koszty.</b> Na Claude Opus 5.5 jedna wiadomość kosztuje ok. 1–2 centy, czyli około 30–45 $ miesięcznie przy 100 wiadomościach dziennie. Po wpisaniu w polu model <span class="v">claude-haiku-5-5</span> (i usunięciu pola fallbacks) wyjdzie poniżej 2 $ miesięcznie, ale agent będzie gorzej oceniał niejasne wiadomości.</div>
+<div class="note"><b>Prywatność.</b> Treść wiadomości trafia do API Anthropic. Klucz API jest zapisany w skrócie, więc nie udostępniaj go nikomu. Agent niczego nie wysyła ani nie usuwa.</div>
+</section>
+</div></main>
+<script>
+{
+const tests=["Źródło: SMS | Od: Przychodnia Zdrowie | Treść: Przypominamy o wizycie u dr Nowak jutro o 10:30, ul. Lipowa 5. Prosimy o potwierdzenie.", "Źródło: SMS | Od: InPost | Treść: Twoja paczka czeka w Paczkomacie WAW123 do 09.12. Kod odbioru: 482913.", "Źródło: E-mail | Od: newsletter@sklep.pl | Temat: -50% tylko dziś! | Treść: Nie przegap największej wyprzedaży roku...", "Źródło: E-mail | Od: Anna Kowalska <anna@firma.pl> | Temat: Spotkanie w czwartek | Treść: Cześć, możemy się zdzwonić w czwartek o 14:00 w sprawie budżetu? Daj znać do jutra.", "Źródło: SMS | Od: PGE | Treść: Faktura nr 12/2026 na kwotę 312,40 zł, termin płatności 15.12.2026."];
+const tb=document.getElementById('tests');
+tests.forEach((t,i)=>{const d=document.createElement('div');d.className='cp';const c=document.createElement('code');c.textContent=t;const b=document.createElement('button');b.textContent='Kopiuj';b.dataset.c='';d.append(c,b);tb.append(d)});
+const copy=async(txt,b)=>{try{await navigator.clipboard.writeText(txt);const o=b.textContent;b.textContent='Skopiowano';b.classList.add('ok');setTimeout(()=>{b.textContent=o;b.classList.remove('ok')},1400)}catch(e){b.textContent='Zaznacz i skopiuj ręcznie'}};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t!==undefined){copy(document.getElementById(b.dataset.t).textContent,b)}else if(b.dataset.c!==undefined){copy(b.parentElement.querySelector('code').textContent,b)}});
+const boxes=[...document.querySelectorAll('.chk')];
+let saved={};try{saved=JSON.parse(localStorage.getItem('agent-kroki')||'{}')}catch(e){}
+const upd=()=>{const n=boxes.filter(x=>x.checked).length;document.getElementById('pbar').style.width=(100*n/boxes.length)+'%';document.getElementById('ptxt').textContent=n+' z '+boxes.length;boxes.forEach(x=>x.closest('.act').classList.toggle('done',x.checked))};
+boxes.forEach(x=>{x.checked=!!saved[x.id];x.addEventListener('change',()=>{saved[x.id]=x.checked;try{localStorage.setItem('agent-kroki',JSON.stringify(saved))}catch(e){}upd()})});
+upd();
+}
+</script>
+</body></html>
