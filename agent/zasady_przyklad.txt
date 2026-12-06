@@ -1,0 +1,8 @@
+# Moje zasady dla agenta. Każda linia to jedna zasada.
+# Skrót „Naucz agenta” dopisuje nowe linie na końcu tego pliku.
+- Wszystko od szefa i z domeny mojej firmy: co najmniej 2.
+- Wiadomości od żony/męża, dzieci i rodziców: 3.
+- Przychodnia, apteka, lekarz: 3 i zawsze wpis do kalendarza, jeśli jest termin wizyty.
+- Faktury za prąd, gaz, internet: 2 i przypomnienie na 2 dni przed terminem płatności.
+- Allegro, Zalando, InPost: powiadomienie (2) tylko wtedy, gdy paczka czeka do odbioru; wszystko inne 0.
+- Newslettery i reklamy banków: 0.
